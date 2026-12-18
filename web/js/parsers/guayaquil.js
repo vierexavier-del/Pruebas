@@ -31,7 +31,6 @@ export function parse(lines) {
   const end = toIso(m(new RegExp('Hasta:\\s*' + DATE_HDR.source), 'período hasta'));
   const total = US(m(/Total a pagar:\s*\$\s*([\d,]+\.\d{2})/i, 'total a pagar')[1]);
   const prev = US(m(/Saldo Anterior:\s*\+?\$\s*([\d,]+\.\d{2})/i, 'saldo anterior')[1]);
-  const payments = US(m(/Subtotal Pagos\/Créditos\s+\$\s*([\d,]+\.\d{2})/i, 'pagos')[1]);
   const last4 = m(/Resumen Tarjeta N\.?\s*°?\s*\d{4,6}\s*X+\s*(\d{4})/i, 'tarjeta')[1];
 
   const items = [];
@@ -81,6 +80,10 @@ export function parse(lines) {
       it.merchant = buy.merchant;
     }
   }
+
+  // Sin pagos en el mes puede no haber línea de subtotal: se suma desde las líneas.
+  const sub = text.match(/Subtotal Pagos\/Créditos\s+\$\s*([\d,]+\.\d{2})/i);
+  const payments = sub ? US(sub[1]) : round2(excluded.reduce((t, e) => t + e.amount, 0));
 
   const check = reconcile({ total, prev, payments, items });
   return {

@@ -8,7 +8,7 @@ const US = (s) => parseMoney(s, 'us');
 
 const LINE = new RegExp(
   '^\\s*(\\d{2})/(\\d{2})\\s+(\\d+)\\s+(.+?)\\s{2,}' +
-  '(CONSUMO(?:\\s+[A-Z]{2})?|DIFERIDO\\s*\\(\\d+/\\d+\\)|N/D(?:\\s+[A-Z0-9]+)?)\\s+' +
+  '(CONSUMO(?:\\s+[A-Z]{2})?|DIFERIDO\\s*\\((?:\\d+/\\d+|FINAL)\\)|N/D(?:\\s+[A-Z0-9]+)?)\\s+' +
   '([\\d.]+,\\d{2})(-)?(?:\\s+([\\d.]+,\\d{2}))?\\s*$',
 );
 const CARD_HDR = /(\d{4})-x{4}-x{4}-(\d{4})\s*\*\s*(.+?)(?:\s*\*|\s+ID:)/i;
@@ -31,7 +31,6 @@ export function parse(lines) {
   const end = isoDate(per[6], per[5], per[4]);
   const total = US(m(/TOTAL A PAGAR USD\s+([\d.,]+)/i, 'total a pagar')[1].replace(',', '.'));
   const prev = EU(m(/SALDO ANTERIOR\s+([\d.]+,\d{2})/i, 'saldo anterior')[1]);
-  const payments = EU(m(/SUBTOTAL PAGOS\s+([\d.]+,\d{2})/i, 'pagos')[1]);
 
   const items = [];
   const excluded = [];
@@ -69,7 +68,10 @@ export function parse(lines) {
       continue;
     }
 
-    const installment = rawType.startsWith('DIFERIDO') ? rawType.match(/\((\d+\/\d+)\)/)[1] : null;
+    // "(4/6)" o "(FINAL)" para la última cuota.
+    const installment = rawType.startsWith('DIFERIDO')
+      ? rawType.match(/\((\d+\/\d+|FINAL)\)/i)[1].toLowerCase()
+      : null;
     // La fecha de un diferido es la de la compra original: se registra en este período.
     if (installment && (date < start || date > end)) date = end;
 
@@ -100,6 +102,10 @@ export function parse(lines) {
       it.merchant = buy.merchant;
     }
   }
+
+  // Con un solo pago el banco no imprime "SUBTOTAL PAGOS": se suma desde las líneas.
+  const sub = text.match(/SUBTOTAL PAGOS\s+([\d.]+,\d{2})/i);
+  const payments = sub ? EU(sub[1]) : round2(excluded.reduce((t, e) => t + e.amount, 0));
 
   const check = reconcile({ total, prev, payments, items });
   return {

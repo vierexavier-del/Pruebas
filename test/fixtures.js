@@ -6,7 +6,7 @@ NOMBRE DE PRUEBA                       Fecha de Corte / Emisión: 29/SEP/2026
                                        Hasta: 29/SEP/2026
 Resumen Tarjeta N.° 454086 XXXXXX 1111          Detalle
                                        Saldo Anterior:     +$100.00
-                                       Total a pagar:      $319.50
+                                       Total a pagar:      $163.36
 Movimientos
  Saldo anterior                                              +$ 100.00
  Pagos/Créditos
